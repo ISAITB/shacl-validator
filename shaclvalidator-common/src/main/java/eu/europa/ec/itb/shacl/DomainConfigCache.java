@@ -72,7 +72,7 @@ public class DomainConfigCache extends WebDomainConfigCache<DomainConfig> {
      */
     @Override
     protected ValidatorChannel[] getSupportedChannels() {
-        return new ValidatorChannel[] {ValidatorChannel.FORM, ValidatorChannel.SOAP_API, ValidatorChannel.REST_API};
+        return new ValidatorChannel[] {ValidatorChannel.FORM, ValidatorChannel.SOAP_API, ValidatorChannel.REST_API, ValidatorChannel.GITB_REST_API};
     }
 
     /**
