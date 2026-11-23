@@ -25,7 +25,9 @@ import eu.europa.ec.itb.validation.commons.RateLimited;
 import eu.europa.ec.itb.validation.commons.gitb.GitbValidationService;
 import eu.europa.ec.itb.validation.commons.gitb.RequestContext;
 import eu.europa.ec.itb.validation.commons.web.rest.gitb.BaseGitbRestController;
+import eu.europa.ec.itb.validation.commons.web.SoapRequestHelper;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,6 +39,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -77,8 +80,9 @@ public class GitbRestValidationController extends BaseGitbRestController<DomainC
     @ApiResponse(responseCode = "404", description = "Not found (for an invalid domain value)", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
     @PostMapping(value = "/{domain}/api/gitb/validate", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @RateLimited(policy = RateLimitPolicy.GITB_REST_VALIDATE)
-    public ValidationResponse validate(@PathVariable("domain") String domain, @RequestBody ValidateRequest request, HttpServletRequest httpRequest) {
-        return doValidate(domain, request, RequestContext.empty());
+    public ValidationResponse validate(@PathVariable("domain") String domain, @RequestBody ValidateRequest request, HttpServletRequest httpRequest,
+                                       @Parameter(description = "The locale of the call's session, used when no 'locale' input is provided.") @RequestHeader(value = SoapRequestHelper.GITB_LOCALE_HEADER, required = false) String gitbLocale) {
+        return doValidate(domain, request, new RequestContext(gitbLocale));
     }
 
     /**

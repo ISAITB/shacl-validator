@@ -18,7 +18,7 @@ class GitbStatisticReportingAspectTest {
         // Use subclasses as AspectJ proxies cannot be made over Mockito mocks and spies.
         var target = new GitbRestValidationController() {
             @Override
-            public com.gitb.model.vs.ValidationResponse validate(String domain, com.gitb.model.vs.ValidateRequest request, HttpServletRequest httpRequest) {
+            public com.gitb.model.vs.ValidationResponse validate(String domain, com.gitb.model.vs.ValidateRequest request, HttpServletRequest httpRequest, String gitbLocale) {
                 assertEquals(1, calls[0]); // The aspect is expected to have been called before the method.
                 calls[1]++;
                 return null;
@@ -39,7 +39,7 @@ class GitbStatisticReportingAspectTest {
         var aspectFactory = new AspectJProxyFactory(target);
         aspectFactory.addAspect(aspect);
         GitbRestValidationController controller = aspectFactory.getProxy();
-        controller.validate("domain1", null, null);
+        controller.validate("domain1", null, null, null);
         assertEquals(1, calls[0]);
         assertEquals(1, calls[1]);
         assertEquals(0, calls[2]);
