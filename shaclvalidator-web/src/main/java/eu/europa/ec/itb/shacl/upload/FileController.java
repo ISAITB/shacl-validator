@@ -111,7 +111,7 @@ public class FileController {
         }
         if (!tmpFolder.isDirectory()) {
             // The results have expired or were lost (e.g. cleanup or restart). Signal this specifically to the UI.
-            LOG.warn("Requested report data [{}] is no longer available", id);
+            LOG.warn("Requested report data is no longer available");
             throw new ResponseStatusException(HttpStatus.GONE);
         }
         syntax = syntax.replace("_", "/");
