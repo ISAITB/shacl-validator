@@ -20,6 +20,30 @@ import static org.mockito.Mockito.*;
 class ValidationServiceImplTest {
 
     @Test
+    void testCreateLocaliser() {
+        var domainConfig = mock(DomainConfig.class);
+        doReturn(java.util.Locale.ENGLISH).when(domainConfig).getDefaultLocale();
+        doReturn(java.util.Set.of(java.util.Locale.ENGLISH, java.util.Locale.FRENCH, java.util.Locale.GERMAN)).when(domainConfig).getAvailableLocales();
+        var service = new ValidationServiceImpl(domainConfig, domainConfig);
+        var withInput = new com.gitb.vs.ValidateRequest();
+        withInput.getInput().add(eu.europa.ec.itb.validation.commons.Utils.createInputItem(ValidationConstants.INPUT_LOCALE, "de"));
+        var withInvalidInput = new com.gitb.vs.ValidateRequest();
+        withInvalidInput.getInput().add(eu.europa.ec.itb.validation.commons.Utils.createInputItem(ValidationConstants.INPUT_LOCALE, "@@"));
+        var withoutInput = new com.gitb.vs.ValidateRequest();
+        var header = new eu.europa.ec.itb.validation.commons.gitb.RequestContext("fr");
+        var empty = eu.europa.ec.itb.validation.commons.gitb.RequestContext.empty();
+        // The input wins over the header.
+        assertEquals(java.util.Locale.GERMAN, service.createLocaliser(withInput, header).getLocale());
+        // The header is used when there is no (valid) input.
+        assertEquals(java.util.Locale.FRENCH, service.createLocaliser(withoutInput, header).getLocale());
+        assertEquals(java.util.Locale.FRENCH, service.createLocaliser(withInvalidInput, header).getLocale());
+        assertEquals(java.util.Locale.FRENCH, service.createLocaliser(withoutInput, new eu.europa.ec.itb.validation.commons.gitb.RequestContext("fr_BE")).getLocale());
+        // An invalid input no longer fails.
+        assertEquals(java.util.Locale.ENGLISH, service.createLocaliser(withInvalidInput, empty).getLocale());
+        assertEquals(java.util.Locale.ENGLISH, service.createLocaliser(withoutInput, null).getLocale());
+    }
+
+    @Test
     void testGetModuleDefinition() {
         var domainConfig = mock(DomainConfig.class);
         doReturn("domain1").when(domainConfig).getDomain();

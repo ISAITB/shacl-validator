@@ -26,12 +26,14 @@ import eu.europa.ec.itb.validation.commons.LocalisationHelper;
 import eu.europa.ec.itb.validation.commons.ReportPair;
 import eu.europa.ec.itb.validation.commons.Utils;
 import eu.europa.ec.itb.validation.commons.error.ValidatorException;
+import eu.europa.ec.itb.validation.commons.gitb.GitbValidationService;
+import eu.europa.ec.itb.validation.commons.gitb.RequestContext;
+import eu.europa.ec.itb.validation.commons.web.SoapRequestHelper;
 import eu.europa.ec.itb.validation.commons.web.WebServiceContextProvider;
 import jakarta.annotation.Resource;
 import jakarta.jws.WebParam;
 import jakarta.xml.ws.WebServiceContext;
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.jena.rdf.model.Model;
 import org.slf4j.Logger;
@@ -50,7 +52,7 @@ import java.util.List;
  */
 @Component
 @Scope("prototype")
-public class ValidationServiceImpl implements ValidationService, WebServiceContextProvider {
+public class ValidationServiceImpl implements ValidationService, GitbValidationService, WebServiceContextProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(ValidationServiceImpl.class);
     private final DomainConfig domainConfig;
@@ -146,11 +148,46 @@ public class ValidationServiceImpl implements ValidationService, WebServiceConte
      */
     @Override
     public ValidationResponse validate(@WebParam(name = "ValidateRequest", targetNamespace = "http://www.gitb.com/vs/v1/", partName = "parameters") ValidateRequest validateRequest) {
+        return validate(validateRequest, SoapRequestHelper.toRequestContext(wsContext));
+    }
+
+    /**
+     * Determine the localisation helper to use for a request. The locale is taken from the "locale" input, then the
+     * transport-level locale (SOAP header or HTTP header) and finally the domain's default. Invalid or unsupported
+     * values are skipped.
+     *
+     * @param validateRequest The request.
+     * @param requestContext The transport-level information (can be null).
+     * @return The helper.
+     */
+    LocalisationHelper createLocaliser(ValidateRequest validateRequest, RequestContext requestContext) {
+        return new LocalisationHelper(domainConfig, Utils.resolveRequestLocale(domainConfig, getInputAsString(validateRequest, ValidationConstants.INPUT_LOCALE, null), requestContext == null ? null : requestContext.localeHeader()));
+    }
+
+    /**
+     * The module definition, as returned for the REST variant of the GITB API.
+     *
+     * @return The response.
+     */
+    @Override
+    public GetModuleDefinitionResponse getModuleDefinition() {
+        return getModuleDefinition(new Void());
+    }
+
+    /**
+     * Validate the provided input (shared by the SOAP and GITB REST APIs).
+     *
+     * @param validateRequest The input parameters and configuration for the validation.
+     * @param requestContext The transport-level information for the call.
+     * @return The response containing the validation report.
+     */
+    @Override
+    public ValidationResponse validate(ValidateRequest validateRequest, RequestContext requestContext) {
         return throttler.proceed(() -> {
             MDC.put("domain", domainConfig.getDomain());
             File parentFolder = fileManager.createTemporaryFolderPath();
             File contentToValidate;
-            var localiser = new LocalisationHelper(domainConfig, Utils.getSupportedLocale(LocaleUtils.toLocale(getInputAsString(validateRequest, ValidationConstants.INPUT_LOCALE, null)), domainConfig));
+            var localiser = createLocaliser(validateRequest, requestContext);
             var modelManager = new ModelManager(fileManager);
             try {
                 // Validation of the input data
